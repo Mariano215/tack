@@ -10,7 +10,7 @@
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-D4AE66"></a>
   <a href="../../actions/workflows/check.yml"><img alt="CI" src="https://github.com/Mariano215/tack/actions/workflows/check.yml/badge.svg"></a>
   <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-065FB2">
-  <a href="CHANGELOG.md"><img alt="version" src="https://img.shields.io/badge/version-0.8.1-3B7A57"></a>
+  <a href="CHANGELOG.md"><img alt="version" src="https://img.shields.io/badge/version-0.9.0-3B7A57"></a>
 </p>
 
 <p align="center">
@@ -156,7 +156,9 @@ the apply prints the `cp` command that undoes it.
 
 Back up first if you have hand-written hooks or commands. To keep specific skills
 across applies, list them one per line in `~/.claude/.harness-skills-keep`. Same
-idea for marketplaces in `~/.claude/.harness-marketplaces-keep`.
+idea for marketplaces in `~/.claude/.harness-marketplaces-keep`. A machine that
+needs its own value for a plugin lists the key in `~/.claude/.harness-plugins-keep`:
+each apply keeps that machine's current value and prints it.
 
 ### Optional shell aliases
 

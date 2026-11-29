@@ -14,6 +14,18 @@ existing profile needs.
 - `tack sync` on a machine with no profile checkouts no longer reports the
   unmatched `tack-*` pattern as a profile that is not a git repo.
 
+## v0.9.0
+
+- `.harness-plugins-keep` in the config dir lists plugin keys a machine keeps
+  its own value for. Each apply copies that machine's current value over the
+  profile's and prints it. Undo: delete the line and re-apply.
+- `scripts/plugin-audit.sh` lists inert plugins (turned on, marketplace not
+  registered), unused ones (in base-settings, turned on nowhere) and idle
+  marketplaces. `check.sh` fails on an inert one.
+- The video profile no longer turns on `animate@animate`. No marketplace
+  named `animate` is registered, so it never loaded. The skill still arrives
+  through `skills_link`.
+
 ## v0.8.1
 
 - `bash-guard.sh` no longer asks before `git push`, `gh pr merge`, `gh release`
