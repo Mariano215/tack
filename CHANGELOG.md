@@ -4,6 +4,11 @@ Versions follow [semantic versioning](https://semver.org/). Until 1.0 a minor
 bump can change the manifest contract; the notes say when it does and what an
 existing profile needs.
 
+## Unreleased
+
+- `tack sync` on a machine with no profile checkouts no longer reports the
+  unmatched `tack-*` pattern as a profile that is not a git repo.
+
 ## v0.8.1
 
 - `bash-guard.sh` no longer asks before `git push`, `gh pr merge`, `gh release`

@@ -721,6 +721,8 @@ cmd_sync() {
   # every other machine, so the flag exists rather than a manual six-repo loop.
   local push=0; [ "${1:-}" = "--push" ] && push=1
   for d in "$HARNESS_ROOT"/"$PREFIX"*; do
+    # No match leaves the pattern itself in $d; that is not a profile.
+    [ -d "$d" ] || continue
     # A profile directory that is not a repo is work that exists on exactly one
     # machine. Sync used to skip these in silence, which is how two profiles sat
     # unversioned for a week. Say so every run; it costs one line.
