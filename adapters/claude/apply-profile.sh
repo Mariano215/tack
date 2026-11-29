@@ -209,6 +209,22 @@ if [ -f "$CLAUDE/personal-overrides.json" ] && jq -e . "$CLAUDE/personal-overrid
 fi
 # Record what the profile declared so verify-setup can spot a hand-edit later.
 jq -r '.permissions.defaultMode // empty' "$MANIFEST" | tr -d '\r' > "$CLAUDE/.harness-declared-mode"
+# PreSkillShellCommand needs Claude Code 2.1.332 or later. An older CLI opens a
+# warning dialog at every start for an event it does not know, so leave the hook
+# out there and say so. The first apply after the update adds it. No CLI on PATH
+# reads as older: the version cannot be checked.
+cc_ver="$(claude --version 2>/dev/null | sed -n 's/^\([0-9][0-9.]*\).*/\1/p' | head -n 1)"
+if ! awk -v v="$cc_ver" -v min="2.1.332" 'BEGIN {
+  if (v == "") exit 1
+  n = split(v, a, "."); m = split(min, b, ".")
+  for (i = 1; i <= (n > m ? n : m); i++) { x = a[i] + 0; y = b[i] + 0; if (x != y) exit (x > y ? 0 : 1) }
+  exit 0 }'; then
+  if jq -e '.hooks.PreSkillShellCommand' "$comp" >/dev/null 2>&1; then
+    jq 'del(.hooks.PreSkillShellCommand)' "$comp" > "$comp.pssc" && mv "$comp.pssc" "$comp"
+    echo "  PreSkillShellCommand hook left out: Claude Code ${cc_ver:-not found} is older than 2.1.332."
+    echo "        Fix: update Claude Code (claude update), then run tack sync to add it."
+  fi
+fi
 jq -e . "$comp" >/dev/null || { echo "apply-profile: composed settings invalid JSON" >&2; rm -f "$comp"; exit 1; }
 # Everything else this script writes regenerates from the repo, and user skills
 # are preserved by quarantine. settings.json is the one file where the previous
