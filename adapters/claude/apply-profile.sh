@@ -225,6 +225,27 @@ if ! awk -v v="$cc_ver" -v min="2.1.332" 'BEGIN {
     echo "        Fix: update Claude Code (claude update), then run tack sync to add it."
   fi
 fi
+# A machine can keep its own plugin choices where the profile would change
+# them: a devcontainer with no global context7 entry needs a plugin the host
+# turns off. List plugin keys (name@marketplace), one per line, in
+# .harness-plugins-keep. Each listed plugin keeps the value this machine's
+# settings.json has now. A listed plugin that settings.json does not name is
+# left to the profile. This is the one way past profile-owned enabledPlugins,
+# so every kept value is printed. Undo: delete the line, then re-apply.
+PLUG_KEEP="$CLAUDE/.harness-plugins-keep"
+if [ -f "$PLUG_KEEP" ] && [ -f "$CLAUDE/settings.json" ]; then
+  while IFS= read -r key || [ -n "$key" ]; do
+    key="$(printf '%s' "$key" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    case "$key" in ''|'#'*) continue ;; esac
+    val="$(jq -c --arg k "$key" '(.enabledPlugins // {})[$k] // empty' "$CLAUDE/settings.json" 2>/dev/null | tr -d '\r')"
+    if [ -z "$val" ]; then
+      echo "  plugin keep: $key is not set in settings.json, so the profile decides it."
+      continue
+    fi
+    jq --arg k "$key" --argjson v "$val" '.enabledPlugins[$k] = $v' "$comp" > "$comp.keep" && mv "$comp.keep" "$comp"
+    echo "  plugin kept by $PLUG_KEEP: $key = $val (undo: delete the line, then re-apply)"
+  done < "$PLUG_KEEP"
+fi
 jq -e . "$comp" >/dev/null || { echo "apply-profile: composed settings invalid JSON" >&2; rm -f "$comp"; exit 1; }
 # Everything else this script writes regenerates from the repo, and user skills
 # are preserved by quarantine. settings.json is the one file where the previous

@@ -396,6 +396,31 @@ case "$vout" in
   *) bad "matching stamps lost the re-apply error" ;;
 esac
 
+echo "== 10. .harness-plugins-keep keeps this machine's plugin values =="
+CFGK="$TMP/plugkeep"; mkdir -p "$CFGK"
+apply "$CFGK" >/dev/null
+off="$(jq -r '(.enabledPlugins // {}) | to_entries[] | select(.value == false) | .key' "$CORE/base-settings.json" | tr -d '\r' | head -n 1)"
+on="$(jq -r '(.enabledPlugins // {}) | to_entries[] | select(.value == true) | .key' "$CORE/base-settings.json" | tr -d '\r' | head -n 1)"
+jq --arg off "$off" --arg on "$on" '.enabledPlugins += {"local-only@x": true, "unkept@x": true} | .enabledPlugins[$off] = true | .enabledPlugins[$on] = false' \
+  "$CFGK/settings.json" > "$CFGK/s.tmp" && mv "$CFGK/s.tmp" "$CFGK/settings.json"
+printf 'local-only@x\r\n# a comment\n\n%s\n%s\nabsent@x' "$off" "$on" > "$CFGK/.harness-plugins-keep"
+out="$(apply "$CFGK")"
+[ "$(jq -r '.enabledPlugins["local-only@x"]' "$CFGK/settings.json" | tr -d '\r')" = true ] \
+  && ok "a plugin the profile does not name is kept" || bad "local-only@x lost despite the keep file"
+if [ -n "$off" ]; then
+  [ "$(jq -r --arg k "$off" '.enabledPlugins[$k]' "$CFGK/settings.json" | tr -d '\r')" = true ] \
+    && ok "a kept value wins over base-settings ($off)" || bad "base-settings overrode kept $off"
+fi
+if [ -n "$on" ]; then
+  [ "$(jq -r --arg k "$on" '.enabledPlugins[$k]' "$CFGK/settings.json" | tr -d '\r')" = false ] \
+    && ok "a kept false wins over base-settings true ($on)" || bad "kept false for $on lost to base-settings"
+fi
+jq -e '.enabledPlugins | has("unkept@x")' "$CFGK/settings.json" >/dev/null \
+  && bad "an unlisted plugin survived the apply" || ok "unlisted plugin still follows the profile"
+jq -e '.enabledPlugins | has("absent@x")' "$CFGK/settings.json" >/dev/null \
+  && bad "a listed plugin with no local value was invented" || ok "listed plugin with no local value left to the profile"
+case "$out" in *"plugin kept by"*"local-only@x"*"undo"*) ok "kept value printed with undo" ;; *) bad "no notice for a kept plugin" ;; esac
+
 echo ""
 if [ "$fails" -ne 0 ]; then
   echo "test-apply FAILED ($fails)."

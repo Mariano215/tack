@@ -8,9 +8,7 @@
   },
   "providers": {
     "claude": {
-      "plugins": {
-        "animate@animate": true
-      },
+      "plugins": {},
       "env": {
         "CHATTERBOX_API": "tts"
       }

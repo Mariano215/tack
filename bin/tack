@@ -27,7 +27,7 @@ PREFIX="${HARNESS_PROFILE_PREFIX:-tack-}"
 PROFILE_HOME="${HARNESS_PROFILE_HOME:-$HOME/.claude-profiles}"
 # Machine-local, not profile-local. Linked into an isolated config dir so editing
 # ~/.claude/personal-overrides.json still reaches every profile.
-SHARED_LINKS=".harness-skills-keep .harness-marketplaces-keep personal-overrides.json CLAUDE.md"
+SHARED_LINKS=".harness-skills-keep .harness-marketplaces-keep .harness-plugins-keep personal-overrides.json CLAUDE.md"
 
 repo_dir() { echo "$HARNESS_ROOT/${PREFIX}$1"; }
 
