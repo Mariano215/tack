@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# bash-guard.sh (PreToolUse, matcher Bash)
+# bash-guard.sh (PreToolUse, matcher Bash; PreSkillShellCommand, matcher Bash|PowerShell)
+# On PreSkillShellCommand, a skill's injected !`command` is checked the same
+# way, and an "ask" blocks it: that event cannot prompt.
 # Deny: commands that touch secret files. Read() deny rules stop the Read tool
 # only, so `cat ~/.aws/credentials` went straight through Bash. A hook deny
 # holds in every permission mode, bypass included.

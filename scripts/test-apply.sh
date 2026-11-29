@@ -28,6 +28,7 @@ BIN="$TMP/bin"; mkdir -p "$BIN"
 cat > "$BIN/claude" <<'STUB'
 #!/usr/bin/env bash
 case "${1:-} ${2:-}" in
+  "--version ") echo "${CLAUDE_STUB_VERSION:-2.1.332} (Claude Code)"; exit 0 ;;
   "mcp list") exit 0 ;;
   "mcp "*|"plugin "*) exit 0 ;;
   *) exit 0 ;;
@@ -61,6 +62,21 @@ jq -e . "$CFG/settings.json" >/dev/null 2>&1 || bad "settings.json is not valid 
 [ -d "$CFG/hooks" ] || bad "hooks not installed"
 [ -d "$CFG/skills" ] || bad "skills not installed"
 [ "$fails" -eq 0 ] && ok "clean apply produced a composed config dir"
+
+echo "== 1b. PreSkillShellCommand follows the Claude Code version =="
+jq -e '.hooks.PreSkillShellCommand' "$CFG/settings.json" >/dev/null 2>&1 \
+  && ok "hook kept on 2.1.332" || bad "PreSkillShellCommand missing on 2.1.332"
+for v in 2.1.331 garbage; do
+  c="$TMP/old-$v"; mkdir -p "$c"
+  out="$(CLAUDE_STUB_VERSION="$v" apply "$c")"
+  jq -e '.hooks.PreSkillShellCommand' "$c/settings.json" >/dev/null 2>&1 \
+    && bad "PreSkillShellCommand written for version $v" || ok "hook left out for version $v"
+  case "$out" in *"PreSkillShellCommand hook left out"*) ;; *) bad "no notice for version $v";; esac
+  jq -e '.hooks.PreToolUse' "$c/settings.json" >/dev/null 2>&1 || bad "PreToolUse lost with PreSkillShellCommand"
+done
+c="$TMP/new"; mkdir -p "$c"; CLAUDE_STUB_VERSION=2.1.1000 apply "$c" >/dev/null
+jq -e '.hooks.PreSkillShellCommand' "$c/settings.json" >/dev/null 2>&1 \
+  && ok "2.1.1000 compared as a number" || bad "2.1.1000 read as older than 2.1.332"
 
 echo "== 2. re-apply on an applied dir does not prompt =="
 out="$(apply "$CFG")"

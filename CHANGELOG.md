@@ -6,6 +6,11 @@ existing profile needs.
 
 ## Unreleased
 
+- `bash-guard.sh` now also runs on `PreSkillShellCommand` (matcher
+  `Bash|PowerShell`), so a skill's injected shell commands get the same
+  secret-file check as Bash tool calls. The event needs Claude Code 2.1.332 or
+  later; apply leaves the hook out on an older or unreadable version and prints
+  the fix.
 - `tack sync` on a machine with no profile checkouts no longer reports the
   unmatched `tack-*` pattern as a profile that is not a git repo.
 
