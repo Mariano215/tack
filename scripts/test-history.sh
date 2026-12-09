@@ -59,7 +59,7 @@ out="$(n import-claude-mem "$M")"; [ "$out" = "history: 2 claude-mem rows import
 out="$(n import-claude-mem "$M")"; [ "$out" = "history: 0 claude-mem rows imported" ] || fail "re-import must add nothing: $out"
 n search 'payroll terminated' --kind mem | grep -q 'mem-discovery' || fail "imported note not found"
 n import-claude-mem "$TMP/missing.db" >/dev/null 2>&1 && fail "a missing claude-mem db must exit non-zero"
-[ "$(stat -f %Lp "$TACK_HISTORY_DB" 2>/dev/null || stat -c %a "$TACK_HISTORY_DB")" = 600 ] || fail "database must be mode 600"
+[ "$(python3 -c 'import os,sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o777)[2:])' "$TACK_HISTORY_DB")" = 600 ] || fail "database must be mode 600"
 
 # Hook: fail-open on junk, and it ingests the session it is given.
 mkdir -p "$CLAUDE_CONFIG_DIR/scripts"; cp "$PY" "$CLAUDE_CONFIG_DIR/scripts/history.py"
@@ -73,8 +73,17 @@ PATH="/nonexistent" /bin/bash "$HOOK" </dev/null || fail "hook must exit 0 with 
 
 # A past memory search must not be indexed: it would outrank the real answer.
 line assistant 'zebraquery' 2026-11-06T10:00:00Z '{type:$t,sessionId:"s1",cwd:$cwd,timestamp:$ts,message:{content:[{type:"tool_use",id:"t9",name:"mcp__plugin_claude-mem_mcp-search__search",input:{query:$c}},{type:"tool_use",id:"t10",name:"Bash",input:{command:("tack history search " + $c)}}]}}' >> "$T"
+line assistant 'zebraquery' 2026-11-06T10:01:00Z '{type:$t,sessionId:"s1",cwd:$cwd,timestamp:$ts,message:{content:[{type:"tool_use",id:"t11",name:"ToolSearch",input:{query:("select:" + $c)}}]}}' >> "$T"
+line user '<system>zebraquery event</system>' 2026-11-06T10:02:00Z '{type:$t,sessionId:"s1",cwd:$cwd,timestamp:$ts,message:{content:$c}}' >> "$T"
 n ingest --file "$T" >/dev/null
-n search zebraquery | grep -q 'no hits' || fail "memory search calls must not be indexed"
+n search zebraquery | grep -q 'no hits' || fail "search calls, ToolSearch and harness events must not be indexed"
+# claude-mem's observer sessions are summaries of other sessions: skipped.
+O="$CLAUDE_CONFIG_DIR/projects/-x--claude-mem-observer-sessions"; mkdir -p "$O"
+line user 'yakquery' 2026-11-06T11:00:00Z '{type:$t,sessionId:"o1",cwd:$cwd,timestamp:$ts,message:{content:$c}}' > "$O/o1.jsonl"
+n ingest >/dev/null; n ingest --file "$O/o1.jsonl" >/dev/null
+n search yakquery | grep -q 'no hits' || fail "observer sessions must not be indexed"
+# Prose ranks above tool commands for the same words.
+[ "$(n search rule42 rule | sed -n 1p | awk '{print $3}')" != tool ] || fail "a tool row outranked prose"
 
 [ "$failed" = 0 ] && echo "test-history: ok"
 exit "$failed"

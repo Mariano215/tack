@@ -29,7 +29,11 @@ HOME = os.path.expanduser("~")
 DB_PATH = os.environ.get("TACK_HISTORY_DB") or os.path.join(HOME, ".claude-history", "history.db")
 MAX_TEXT = 20000
 MAX_TOOL = 500
-SEARCH_CALL = re.compile(r"mcp-search__|^Skill: (claude-mem:)?mem-search|tack history (search|show)|history\.py (search|show)")
+# Harness deliveries (background-task events, hook text) are not the work.
+NOISE = re.compile(r"\s*(<(system|task-notification|system-reminder|local-command-stdout)>|Base directory for this skill:)")
+# claude-mem's own observer sessions summarize other sessions; indexing them doubles every hit.
+SKIP_PATH = re.compile(r"claude-mem-observer-sessions")
+SEARCH_CALL = re.compile(r"^ToolSearch: |mcp-search__|^Skill: (claude-mem:)?mem-search|tack history (search|show)|history\.py (search|show)")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions(
@@ -103,7 +107,7 @@ def entries_from_record(o):
         return
     c = m.get("content")
     if isinstance(c, str):
-        if t == "user" and c.strip():
+        if t == "user" and c.strip() and not NOISE.match(c):
             yield "prompt", c
         return
     if not isinstance(c, list):
@@ -112,7 +116,7 @@ def entries_from_record(o):
         if not isinstance(b, dict):
             continue
         bt = b.get("type")
-        if bt == "text" and b.get("text", "").strip():
+        if bt == "text" and b.get("text", "").strip() and not NOISE.match(b["text"]):
             yield ("prompt" if t == "user" else "assistant"), b["text"]
         elif bt == "tool_use":
             line = tool_line(b)
@@ -131,9 +135,10 @@ def upsert_session(db, sid, project, cwd, ts, model, source):
     started, ended = row
     started = min(x for x in (started, ts) if x) if (started or ts) else None
     ended = max(x for x in (ended, ts) if x) if (ended or ts) else None
-    db.execute("UPDATE sessions SET started=?, ended=?, cwd=COALESCE(cwd, ?), "
-               "project=COALESCE(project, ?), model=COALESCE(?, model) WHERE id=?",
-               (started, ended, cwd, project, model, sid))
+    db.execute("UPDATE sessions SET started=?, ended=?, "
+               "project=CASE WHEN cwd IS NULL AND ? IS NOT NULL THEN ? ELSE project END, "
+               "cwd=COALESCE(cwd, ?), model=COALESCE(?, model) WHERE id=?",
+               (started, ended, cwd, project, cwd, model, sid))
 
 
 def ingest_transcript(db, path):
@@ -153,6 +158,7 @@ def ingest_transcript(db, path):
     fallback = os.path.basename(os.path.dirname(path))
     added = 0
     sessions = {}
+    sess_cwd = {}
     with open(path, "rb") as f:
         f.seek(offset)
         for raw in f:
@@ -168,7 +174,8 @@ def ingest_transcript(db, path):
             sid = o.get("sessionId")
             if not sid:
                 continue
-            cwd = o.get("cwd") or ""
+            cwd = o.get("cwd") or sess_cwd.get(sid, "")
+            sess_cwd[sid] = cwd
             ts = o.get("timestamp") or ""
             m = o.get("message") if isinstance(o.get("message"), dict) else {}
             model = m.get("model") if o.get("type") == "assistant" else None
@@ -223,7 +230,9 @@ def ingest_log(db, cwd):
 def cmd_ingest(a):
     db = connect()
     added = 0
-    if a.file:
+    if a.file and SKIP_PATH.search(a.file):
+        cwds = set()
+    elif a.file:
         added += ingest_transcript(db, os.path.realpath(a.file))
         cwds = {r[0] for r in db.execute(
             "SELECT DISTINCT cwd FROM sessions WHERE id IN "
@@ -231,6 +240,8 @@ def cmd_ingest(a):
     else:
         for d in config_dirs():
             for p in sorted(glob.glob(os.path.join(d, "projects", "*", "*.jsonl"))):
+                if SKIP_PATH.search(p):
+                    continue
                 added += ingest_transcript(db, p)
                 db.commit()
         cwds = {r[0] for r in db.execute(
@@ -307,7 +318,7 @@ def cmd_search(a):
         where.append("kind LIKE ?")
         args.append(a.kind + "%")
     sql = ("SELECT ts, project, kind, session_id, snippet(entries, 0, '[', ']', ' ... ', 24) "
-           "FROM entries WHERE %s ORDER BY bm25(entries) LIMIT ?" % " AND ".join(where))
+           "FROM entries WHERE %s ORDER BY kind = 'tool', bm25(entries) LIMIT ?" % " AND ".join(where))
     rows = db.execute(sql, args + [a.limit]).fetchall()
     if not rows:
         print("history: no hits")
