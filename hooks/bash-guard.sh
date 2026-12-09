@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # bash-guard.sh (PreToolUse, matcher Bash; PreSkillShellCommand, matcher Bash|PowerShell)
-# On PreSkillShellCommand, a skill's injected !`command` is checked the same
-# way, and an "ask" blocks it: that event cannot prompt.
-# Deny: commands that touch secret files. Read() deny rules stop the Read tool
-# only, so `cat ~/.aws/credentials` went straight through Bash. A hook deny
-# holds in every permission mode, bypass included.
-# Ask: a secret path written in a form the regexes cannot read reliably.
+# On PreSkillShellCommand, a skill's injected !`command` is checked the same way.
+# Deny: commands that touch secret files, also when quotes split the path
+# (.a''ws). Read() deny rules stop the Read tool only, so `cat ~/.aws/credentials`
+# went straight through Bash. A hook deny holds in every permission mode,
+# bypass included.
+# The guard never asks. An ask tier for globbed or encoded secret paths was
+# removed: every ask it raised in three weeks was a false alarm (".en" matched
+# .endswith and .encode next to any $( ), and a missed prompt stalls the agent.
 # Publishing (push, merge, release) is left to the permission mode.
 # A speed bump against accidental and casual secret reads, not a sandbox:
 # quoting or encoding can get past it.
@@ -21,9 +23,6 @@ cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null | 
 # .env.template (exactly) and .envrc are not. Those are stripped before matching.
 ENV_OK='\.env\.(example|sample|template)($|[^a-z0-9_.-])'
 SECRET='(\.aws/|\.ssh/|(^|[^a-z0-9_.-])\.env($|[^a-z0-9_-])|\.pem($|[^a-z0-9])|id_rsa|id_ed25519|\.credentials\.json|\.claude\.json|\.claude-mem/settings\.json|\.fal-key|\.config/gh/hosts\.yml|security[[:space:]]+(find|dump)-(generic|internet)-password|security[[:space:]]+dump-keychain)'
-# Secret-dir mentions combined with a form the regexes cannot read reliably.
-SPFX='(\.aws|\.ssh|\.config/gh|\.claude-mem|\.claude-profiles|\.fal-key|credentials|\.claude\.j|\.cred|\.en|id_rsa|id_ed|\.pem|hosts\.yml)'
-OBF="${SPFX}.*(eval|base64|\`|\\\$\()|(eval|base64|\`|\\\$\().*${SPFX}|[^[:space:]]*${SPFX}[^[:space:]]*[*?[]|[*?[][^[:space:]]*${SPFX}"
 
 decide() {
   jq -cn --arg d "$1" --arg r "$2" \
@@ -115,18 +114,13 @@ stripped=$(printf '%s' "$lc" | sed -E "s/$ENV_OK/ /g")
 unquoted=$(printf '%s' "$stripped" | tr -d "'\"\\\\")
 
 # grep exits 2 on a bad pattern (GNU grep rejects ranges BSD accepts). That must
-# not read as "no match": it fails toward ask or deny.
+# not read as "no match": it fails toward deny.
 m() { printf '%s' "$2" | grep -Eq "$1"; }
 m "$SECRET" "$stripped"; r1=$?
 m "$SECRET" "$unquoted"; r2=$?
-m "$OBF" "$lc"; r3=$?
-if [ "$r1" -eq 0 ]; then
+if [ "$r1" -eq 0 ] || [ "$r2" -eq 0 ]; then
   decide deny "bash-guard: this command touches a secret file (credentials, keys, .env, tokens). The agent may not read these. If you need it, run it yourself in the prompt: ! <command>"
 elif [ "$r1" -eq 2 ] || [ "$r2" -eq 2 ]; then
   decide deny "bash-guard: pattern error, denying to be safe"
-elif [ "$r2" -eq 0 ] || [ "$r3" -eq 0 ]; then
-  decide ask "bash-guard: this command reaches toward a secret path in a form the guard cannot read reliably. Approve only if you meant it."
-elif [ "$r3" -eq 2 ]; then
-  decide ask "bash-guard: pattern error, asking to be safe"
 fi
 exit 0
