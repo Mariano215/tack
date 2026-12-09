@@ -32,7 +32,6 @@ sync() {
 # deliberately absent here.
 sync "$HOME/.claude/skills/graphify/"    "$REPO_ROOT/skills/graphify/"
 sync "$HOME/.claude/skills/ghost/"       "$REPO_ROOT/skills/ghost/"
-sync "$HOME/.claude/skills/scroll-world/" "$REPO_ROOT/skills/scroll-world/"
 sync "$HOME/.claude/ghost/"              "$REPO_ROOT/ghost/"
 sync "$HOME/.claude/commands/ghost.md"   "$REPO_ROOT/commands/ghost.md"
 sync "$HOME/.claude/statusline-command.sh" "$REPO_ROOT/statusline-command.sh"
