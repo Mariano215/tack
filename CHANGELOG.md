@@ -11,6 +11,10 @@ existing profile needs.
   `.agent/log.md` files into `~/.claude-history/history.db`; a SessionEnd hook
   adds each finished session. `import-claude-mem` brings over claude-mem notes.
   Needs a python3 whose sqlite has FTS5.
+- `bash-guard.sh` never asks. The ask tier for globbed or encoded secret
+  paths raised only false alarms (`.en` matched `.endswith` and `.encode`
+  beside `$(`), and a missed prompt stalls the agent. Plain and quote-split
+  secret reads still deny.
 - `bash-guard.sh` now also runs on `PreSkillShellCommand` (matcher
   `Bash|PowerShell`), so a skill's injected shell commands get the same
   secret-file check as Bash tool calls. The event needs Claude Code 2.1.332 or
@@ -18,6 +22,9 @@ existing profile needs.
   the fix.
 - `tack sync` on a machine with no profile checkouts no longer reports the
   unmatched `tack-*` pattern as a profile that is not a git repo.
+- The `gauntlet-loop` description is shorter. Every enabled skill's
+  description loads on every turn, so a long one costs context in each session.
+- `sync-from-live.sh` no longer syncs `scroll-world`, a skill tack does not ship.
 
 ## v0.9.0
 
