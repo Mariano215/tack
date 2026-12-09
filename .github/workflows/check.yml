@@ -1,6 +1,11 @@
 name: check
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 7 * * *'  # nightly macOS run, see the matrix note
+  workflow_dispatch:
 
 jobs:
   gate:
@@ -9,7 +14,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # A push runs ubuntu only. GitHub's macOS runners are often short of
+        # capacity, and a job no runner picks up is cancelled and mailed as a
+        # failure on every push. Pull requests, the nightly run and a manual
+        # run still cover macOS.
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
