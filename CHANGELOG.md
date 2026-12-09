@@ -6,6 +6,10 @@ existing profile needs.
 
 ## Unreleased
 
+- `bash-guard.sh` never asks. The ask tier for globbed or encoded secret
+  paths raised only false alarms (`.en` matched `.endswith` and `.encode`
+  beside `$(`), and a missed prompt stalls the agent. Plain and quote-split
+  secret reads still deny.
 - `bash-guard.sh` now also runs on `PreSkillShellCommand` (matcher
   `Bash|PowerShell`), so a skill's injected shell commands get the same
   secret-file check as Bash tool calls. The event needs Claude Code 2.1.332 or

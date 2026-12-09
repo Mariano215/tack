@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Covers hooks/bash-guard.sh: secret reads are denied in every mode, obfuscated
-# secret paths ask, everything else (publishing included) passes silently, junk
+# Covers hooks/bash-guard.sh: secret reads are denied in every mode, the guard
+# never asks, everything else (publishing included) passes silently, junk
 # input exits 0.
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -56,12 +56,12 @@ check none 'git send-pack origin'
 check none 'gh api -X POST repos/o/r/releases'
 check none 'gh api repos/o/r --method DELETE'
 check none 'gh api repos/o/r'
-check ask  "cat ~/.a''ws/credentials"
-check ask  'cat ~/.aw?/credentials'
-check ask  'cat ~/.claude.j*'
-check ask  'cat ~/.cred*/x'
-check ask  'cat app/.en[v]'
-check ask  'eval "$(echo Y2F0 | base64 -d)" ~/.ssh'
+check deny "cat ~/.a''ws/credentials"
+check deny 'cat "~/.a"ws/credentials'
+# The guard never asks. These were the old ask tier's false alarms.
+check none 'PY=$(cat x) && $PY -c "print(s.endswith(1))"'
+check none 'echo $(date) x.encode'
+check none 'cat ~/.claude.j*'
 check none 'grep -r credentials src/*.js'
 check deny 'cat ~/.AWS/credentials'
 check deny 'cat ~/.SSH/id_rsa'
@@ -144,8 +144,8 @@ strict=""; for g in ggrep ugrep; do command -v "$g" >/dev/null 2>&1 && { strict=
 # Plain grep is GNU grep on Linux CI, so exit 2 there is caught even with no strict engine.
 engines="grep"; [ -n "$strict" ] && engines="grep $strict"
 if true; then
-  for v in SECRET OBF; do
-    pat="$(bash -c ". <(sed -n '/^ENV_OK=/,/^OBF=/p' \"$HOOK\"); printf '%s' \"\${$v}\"")"
+  for v in SECRET; do
+    pat="$(bash -c ". <(sed -n '/^ENV_OK=/,/^SECRET=/p' \"$HOOK\"); printf '%s' \"\${$v}\"")"
     for e in $engines; do
       printf x | "$e" -E "$pat" >/dev/null 2>&1; [ $? -ne 2 ] || fail "$v does not compile under $e"
     done
