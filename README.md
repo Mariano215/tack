@@ -350,6 +350,7 @@ that a sync cannot carry, rather than reporting success and leaving them behind.
 | `tack sync [--push]` | Pull every profile, advance its engine pin, re-apply the active one |
 | `tack status` | Active profile per agent, isolated config dirs, MCP servers, plugin count |
 | `tack tune` | Mine last week's sessions and open a draft PR of cited harness edits (see below) |
+| `tack history search <words>` | Search past sessions and `.agent/log.md` files from a local index (see below) |
 
 A SessionStart hook (`hooks/plugin-auto-update.sh`) fetches once every 24h and
 reports waiting commits on the statusline. It never pulls or re-applies; run
@@ -399,6 +400,22 @@ paste into `claude`. To adopt the edits, merge the PR. To reject them, close it
 with a one-line reason, and the next run learns from that reason. launchd
 starts a missed run when the Mac wakes. It does not start one while the Mac is
 off.
+
+## Session history (`tack history`)
+
+`tack history` indexes Claude Code transcripts into one local SQLite FTS5
+database, `~/.claude-history/history.db` (mode 600), with each repo's
+`.agent/log.md`. It indexes prompts, assistant text and tool commands, not tool
+results. A SessionEnd hook adds each finished session. No model calls, no
+network, and no tokens until you search. Rows stay in the index after Claude
+Code's `cleanupPeriodDays` deletes the transcript.
+
+```bash
+tack history ingest                # first run, or after a gap
+tack history search "rate limit" --project api --since 2026-11-01
+tack history show <session-id>
+tack history import-claude-mem     # optional: bring over claude-mem notes
+```
 
 ## Configuration
 

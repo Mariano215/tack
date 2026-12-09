@@ -6,6 +6,11 @@ existing profile needs.
 
 ## Unreleased
 
+- `tack history`: a local search index over past sessions. `scripts/history.py`
+  indexes transcripts (prompts, assistant text, tool commands) and
+  `.agent/log.md` files into `~/.claude-history/history.db`; a SessionEnd hook
+  adds each finished session. `import-claude-mem` brings over claude-mem notes.
+  Needs a python3 whose sqlite has FTS5.
 - `bash-guard.sh` now also runs on `PreSkillShellCommand` (matcher
   `Bash|PowerShell`), so a skill's injected shell commands get the same
   secret-file check as Bash tool calls. The event needs Claude Code 2.1.332 or
