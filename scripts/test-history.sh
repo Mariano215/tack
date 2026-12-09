@@ -82,6 +82,12 @@ O="$CLAUDE_CONFIG_DIR/projects/-x--claude-mem-observer-sessions"; mkdir -p "$O"
 line user 'yakquery' 2026-11-06T11:00:00Z '{type:$t,sessionId:"o1",cwd:$cwd,timestamp:$ts,message:{content:$c}}' > "$O/o1.jsonl"
 n ingest >/dev/null; n ingest --file "$O/o1.jsonl" >/dev/null
 n search yakquery | grep -q 'no hits' || fail "observer sessions must not be indexed"
+# Key-shaped secrets are redacted before they reach the index.
+FAKE="sk-$(printf 'x%.0s' $(seq 1 24))"
+line assistant "the token is $FAKE for walruskey" 2026-11-06T12:00:00Z '{type:$t,sessionId:"s1",cwd:$cwd,timestamp:$ts,message:{content:[{type:"text",text:$c}]}}' >> "$T"
+n ingest --file "$T" >/dev/null
+n show s1 --grep walruskey | grep -q '\[REDACTED\]' || fail "secret was not redacted"
+n show s1 | grep -q "$FAKE" && fail "secret reached the index"
 # Prose ranks above tool commands for the same words.
 [ "$(n search rule42 rule | sed -n 1p | awk '{print $3}')" != tool ] || fail "a tool row outranked prose"
 

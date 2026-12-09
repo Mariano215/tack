@@ -31,6 +31,11 @@ MAX_TEXT = 20000
 MAX_TOOL = 500
 # Harness deliveries (background-task events, hook text) are not the work.
 NOISE = re.compile(r"\s*(<(system|task-notification|system-reminder|local-command-stdout)>|Base directory for this skill:)")
+# Key-shaped secrets are redacted before they reach the index. The transcript
+# still holds them; the index should not be a second, searchable copy.
+SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"
+                    r"|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{35}"
+                    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$))")
 # claude-mem's own observer sessions summarize other sessions; indexing them doubles every hit.
 SKIP_PATH = re.compile(r"claude-mem-observer-sessions")
 SEARCH_CALL = re.compile(r"^ToolSearch: |mcp-search__|^Skill: (claude-mem:)?mem-search|tack history (search|show)|history\.py (search|show)")
@@ -189,7 +194,7 @@ def ingest_transcript(db, path):
             upsert_session(db, sid, project, cwd or None, ts or None, model, "transcript")
             for kind, text in pairs:
                 db.execute("INSERT INTO entries(text, session_id, ts, kind, project, src) "
-                           "VALUES(?,?,?,?,?,?)", (text[:MAX_TEXT], sid, ts, kind, project, path))
+                           "VALUES(?,?,?,?,?,?)", (SECRET.sub("[REDACTED]", text)[:MAX_TEXT], sid, ts, kind, project, path))
                 added += 1
     db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?)",
                (path, st.st_size, st.st_mtime, offset))
@@ -221,7 +226,7 @@ def ingest_log(db, cwd):
         ts = mk.group(1) + ("T" + mk.group(2) if mk.group(2) else "")
         upsert_session(db, sid, project, cwd, ts, None, "log")
         db.execute("INSERT INTO entries(text, session_id, ts, kind, project, src) "
-                   "VALUES(?,?,?,?,?,?)", (body[:MAX_TEXT], sid, ts, "log", project, path))
+                   "VALUES(?,?,?,?,?,?)", (SECRET.sub("[REDACTED]", body)[:MAX_TEXT], sid, ts, "log", project, path))
         added += 1
     db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?)", (path, st.st_size, st.st_mtime, 0))
     return added
@@ -274,7 +279,7 @@ def cmd_import(a):
             s = "mem:" + sid
             upsert_session(db, s, project, None, created, None, "claude-mem")
             db.execute("INSERT INTO entries(text, session_id, ts, kind, project, src) VALUES(?,?,?,?,?,?)",
-                       (text[:MAX_TEXT], s, created, "mem-" + (typ or "obs"), project, "mem:obs:%d" % oid))
+                       (SECRET.sub("[REDACTED]", text)[:MAX_TEXT], s, created, "mem-" + (typ or "obs"), project, "mem:obs:%d" % oid))
             added += 1
         last = oid
     db.execute("INSERT OR REPLACE INTO meta VALUES('mem_obs', ?)", (str(last),))
@@ -289,7 +294,7 @@ def cmd_import(a):
             s = "mem:" + sid
             upsert_session(db, s, project, None, created, None, "claude-mem")
             db.execute("INSERT INTO entries(text, session_id, ts, kind, project, src) VALUES(?,?,?,?,?,?)",
-                       (text[:MAX_TEXT], s, created, "mem-summary", project, "mem:sum:%d" % sid_))
+                       (SECRET.sub("[REDACTED]", text)[:MAX_TEXT], s, created, "mem-summary", project, "mem:sum:%d" % sid_))
             added += 1
         last = sid_
     db.execute("INSERT OR REPLACE INTO meta VALUES('mem_sum', ?)", (str(last),))
