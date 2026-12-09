@@ -13,6 +13,9 @@ existing profile needs.
   the fix.
 - `tack sync` on a machine with no profile checkouts no longer reports the
   unmatched `tack-*` pattern as a profile that is not a git repo.
+- The `gauntlet-loop` description is shorter. Every enabled skill's
+  description loads on every turn, so a long one costs context in each session.
+- `sync-from-live.sh` no longer syncs `scroll-world`, a skill tack does not ship.
 
 ## v0.9.0
 
