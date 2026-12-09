@@ -46,6 +46,8 @@ Profile commands:
   tack status                  Show active profiles and configured runtime state.
   tack tune [--profile P]      Mine last week's sessions, open a draft PR of cited
                                harness edits. --notify, --install-schedule.
+  tack history search <words>  Search past sessions and .agent/log.md files.
+                               Also: ingest, show, stats, import-claude-mem.
 
 Workspace commands:
   tack open <profile>          Open both installed agents in one workspace.
@@ -898,6 +900,13 @@ cmd_tune() {
   CLAUDE_CONFIG_DIR="$cfg" TACK_TUNE_REPO="$core" bash "$core/scripts/harness-tune.sh" "$@"
 }
 
+cmd_history() {
+  local script="$CLAUDE_DIR/scripts/history.py"
+  [ -f "$script" ] || { echo "tack history: $script not found. Fix: tack sync, then re-apply with tack use <profile>." >&2; return 2; }
+  command -v python3 >/dev/null 2>&1 || { echo "tack history: python3 not found. Fix: install python3." >&2; return 2; }
+  python3 "$script" "$@"
+}
+
 # Commands return the apply status, so the caller (a script, a hook, CI) can
 # tell a real sync from one that pulled fine and then failed to apply.
 case "${1:-list}" in
@@ -912,5 +921,6 @@ case "${1:-list}" in
   sync)    shift; cmd_sync "$@" ;;
   status)  cmd_status ;;
   tune)    shift; cmd_tune "$@" ;;
+  history) shift; cmd_history "$@" ;;
   *) echo "tack: unknown command '${1:-}'. Try: tack --help" >&2; exit 2 ;;
 esac

@@ -111,6 +111,18 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "c=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}\"; if [ -f \"$c/hooks/history-ingest.sh\" ]; then bash \"$c/hooks/history-ingest.sh\"; fi",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   },
   "statusLine": {

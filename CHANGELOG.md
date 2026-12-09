@@ -6,6 +6,11 @@ existing profile needs.
 
 ## Unreleased
 
+- `tack history`: a local search index over past sessions. `scripts/history.py`
+  indexes transcripts (prompts, assistant text, tool commands) and
+  `.agent/log.md` files into `~/.claude-history/history.db`; a SessionEnd hook
+  adds each finished session. `import-claude-mem` brings over claude-mem notes.
+  Needs a python3 whose sqlite has FTS5.
 - `bash-guard.sh` never asks. The ask tier for globbed or encoded secret
   paths raised only false alarms (`.en` matched `.endswith` and `.encode`
   beside `$(`), and a missed prompt stalls the agent. Plain and quote-split
