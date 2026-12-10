@@ -6,6 +6,13 @@ existing profile needs.
 
 ## Unreleased
 
+- CI runs macOS only on the nightly and manual runs. Pull requests waited on
+  short macOS runner capacity and failed with "not acquired by Runner".
+  `actions/checkout` is v5, which runs on Node 24.
+- `templates/CLAUDE.md` has a Scope section and a simplicity line. Current
+  models act on their own judgment when no rule bounds them, so without it a
+  one-item request could change layout, behavior or backend code nobody
+  agreed to. Re-apply a profile to pick it up.
 - `tack history`: a local search index over past sessions. `scripts/history.py`
   indexes transcripts (prompts, assistant text, tool commands) and
   `.agent/log.md` files into `~/.claude-history/history.db`; a SessionEnd hook
