@@ -6,6 +6,10 @@ existing profile needs.
 
 ## Unreleased
 
+- `templates/CLAUDE.md` has a Scope section and a simplicity line. Current
+  models act on their own judgment when no rule bounds them, so without it a
+  one-item request could change layout, behavior or backend code nobody
+  agreed to. Re-apply a profile to pick it up.
 - `tack history`: a local search index over past sessions. `scripts/history.py`
   indexes transcripts (prompts, assistant text, tool commands) and
   `.agent/log.md` files into `~/.claude-history/history.db`; a SessionEnd hook

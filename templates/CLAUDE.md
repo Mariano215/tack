@@ -9,7 +9,17 @@ The ghost hook enforces this on client-facing document formats only (.txt,
 `/ghost <file>` to check anything on demand, and edit `ghost/patterns.json` to
 make the list your own.
 
+# Scope
+Deliver what was asked, at the scope asked. Change only what the request
+names. When something else looks worth changing (layout, copy, behavior, API,
+schema, backend, dependencies), list it at the end as a suggestion and leave it
+untouched until the user agrees. During testing or design review, one request
+means one item changes. End each change with the files you touched.
+
 # Coding defaults
+Write the smallest change that works. Add only the features, options,
+abstractions and dependencies the task needs; prefer the stdlib and what the
+codebase already has. Delete temporary files you made.
 Do not spawn an agent to check your own output. The `code-reviewer` agent at a
 commit gate is the exception: it reads the diff in a fresh context.
 
