@@ -687,7 +687,7 @@ bash "$CORE_DIR/lib/claude-mem-setup.sh" || true
 
 # 5. record active + verify
 echo "$NAME" > "$CLAUDE/.harness-active"
-echo "==> profile '$NAME' applied. Run 'claude' reload-plugins if a session is open."
+echo "==> profile '$NAME' applied. Run /reload-plugins in any open session."
 if [ -x "$CLAUDE/verify-setup.sh" ]; then
   bash "$CLAUDE/verify-setup.sh" || echo "apply-profile: verify-setup reported issues (see above)"
 fi

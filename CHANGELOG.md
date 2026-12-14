@@ -6,6 +6,8 @@ existing profile needs.
 
 ## Unreleased
 
+- The apply hint names `/reload-plugins`. It said `Run 'claude' reload-plugins`,
+  which is not a command.
 - CI runs macOS only on the nightly and manual runs. Pull requests waited on
   short macOS runner capacity and failed with "not acquired by Runner".
   `actions/checkout` is v5, which runs on Node 24.
