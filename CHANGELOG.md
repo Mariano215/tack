@@ -6,6 +6,9 @@ existing profile needs.
 
 ## Unreleased
 
+- The Plain output style starts with the answer in one sentence. For a question
+  that changed nothing, it skips "What I did" and "Did it work" and gives the
+  answer, the why and the next step. Re-apply a profile to pick it up.
 - The apply hint names `/reload-plugins`. It said `Run 'claude' reload-plugins`,
   which is not a command.
 - CI runs macOS only on the nightly and manual runs. Pull requests waited on
