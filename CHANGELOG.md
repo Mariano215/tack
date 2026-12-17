@@ -4,7 +4,7 @@ Versions follow [semantic versioning](https://semver.org/). Until 1.0 a minor
 bump can change the manifest contract; the notes say when it does and what an
 existing profile needs.
 
-## Unreleased
+## v0.10.0
 
 - The Plain output style starts with the answer in one sentence. For a question
   that changed nothing, it skips "What I did" and "Did it work" and gives the
