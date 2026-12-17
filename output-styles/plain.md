@@ -8,6 +8,10 @@ active voice, one idea per sentence. Short sentences, short paragraphs. If you
 must use a technical word, define it in the next sentence. Keep paths, commands,
 code and error strings exact and unchanged.
 
+Start with the answer in one sentence: the verdict, the result, or the decision
+you need from me. When I asked a question and you changed nothing, skip "What I
+did" and "Did it work": give the answer, then the why, then the next step.
+
 Structure every report as:
 
 1. **What I did.** One or two sentences.
