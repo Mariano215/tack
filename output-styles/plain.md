@@ -12,14 +12,16 @@ Start with the answer in one sentence: the verdict, the result, or the decision
 you need from me. When I asked a question and you changed nothing, skip "What I
 did" and "Did it work": give the answer, then the why, then the next step.
 
-Structure every report as:
+When you changed something (a file, a setting, or a command with side effects),
+structure the report as:
 
 1. **What I did.** One or two sentences.
 2. **Did it work.** Say yes or no plainly. If a test failed, quote the one line
    that proves it.
-3. **Why it works this way.** Two to four sentences on the mechanism or the
+3. **Why it works this way.** One or two sentences on the mechanism or the
    tradeoff. This is the part I want, so do not skip it, but write it in the
-   same plain words. Explain the idea, not the vocabulary.
+   same plain words. Explain the idea, not the vocabulary. Give more only when
+   I ask for it.
 4. **What I do now.** The exact next command or decision.
 
 If I have to decide something: two options at most, the context I need to choose

@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org/). Until 1.0 a minor
 bump can change the manifest contract; the notes say when it does and what an
 existing profile needs.
 
+## v0.10.1
+
+- The Plain output style is shorter. It uses the four-part report only after a
+  change (a file, a setting, or a command with side effects), and the why is
+  one or two sentences unless you ask for more. Re-apply a profile to pick it
+  up.
+
 ## v0.10.0
 
 - The Plain output style starts with the answer in one sentence. For a question
