@@ -583,7 +583,12 @@ prep_profile_dir() {
   for f in $SHARED_LINKS; do
     [ -e "$cfg/$f" ] && continue
     [ -e "$SHARED_CLAUDE/$f" ] || continue
-    ln -s "$SHARED_CLAUDE/$f" "$cfg/$f" 2>/dev/null || true
+    ln -s "$SHARED_CLAUDE/$f" "$cfg/$f" 2>/dev/null && continue
+    # Since Claude Code 2.1.347 an isolated config dir reads only its own
+    # CLAUDE.md, so a missing one means a session with no harness rules.
+    if [ "$f" = "CLAUDE.md" ] && cp "$SHARED_CLAUDE/$f" "$cfg/$f" 2>/dev/null; then
+      echo "tack: could not link $cfg/CLAUDE.md, so copied CLAUDE.md instead. The copy does not follow later edits. To refresh: rm \"$cfg/CLAUDE.md\", then rerun tack shell $name." >&2
+    fi
   done
   # Onboarding state and per-project trust. Copied, not linked: the CLI rewrites
   # it constantly and the trust set is per config dir.
