@@ -4,12 +4,14 @@ Versions follow [semantic versioning](https://semver.org/). Until 1.0 a minor
 bump can change the manifest contract; the notes say when it does and what an
 existing profile needs.
 
-## Unreleased
+## v0.10.2
 
 - `verify-setup.sh` warns when an isolated config dir (`tack shell`, `tack tmux`)
   has no `CLAUDE.md`. Since Claude Code 2.1.347 a set `CLAUDE_CONFIG_DIR` stops
   `~/.claude/CLAUDE.md` from loading, so a profile dir whose link failed gets no
   harness instructions. The warning names the `ln -s` that fixes it.
+- `tack shell` and `tack tmux` copy `CLAUDE.md` into the profile dir when the
+  symlink fails, and say so, so the session still loads harness instructions.
 
 ## v0.10.1
 
