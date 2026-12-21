@@ -67,6 +67,17 @@ else
   warn "statusline not wired"
 fi
 
+# Isolated config dir: since Claude Code 2.1.347 a set CLAUDE_CONFIG_DIR stops
+# ~/.claude/CLAUDE.md from loading, so the only instructions such a session gets
+# are its own CLAUDE.md. tack links it to the shared file; a failed link (Git Bash
+# without developer mode) now means a session with no engine block at all.
+shared_dir="$(cd -P "$HOME/.claude" 2>/dev/null && pwd)"  # harness:shared, the machine-wide CLAUDE.md
+this_dir="$(cd -P "$CLAUDE" 2>/dev/null && pwd)"
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ] && [ -n "$this_dir" ] && [ "$this_dir" != "$shared_dir" ]; then
+  if [ -f "$CLAUDE/CLAUDE.md" ]; then ok "CLAUDE.md present in isolated config dir"
+  else warn "CLAUDE.md missing in $CLAUDE, so this session loads no harness instructions (Claude Code 2.1.347 stopped reading ~/.claude/CLAUDE.md when CLAUDE_CONFIG_DIR is set). Fix: ln -s \"\$HOME/.claude/CLAUDE.md\" \"$CLAUDE/CLAUDE.md\", or copy it if symlinks are unavailable, then re-apply with 'tack use \$(cat $CLAUDE/.harness-active)'"; fi
+fi
+
 # claude.ai sync: since 2.1.275 Claude Code pulls the plugins and skills enabled
 # on the claude.ai account into every session, outside enabledPlugins, so no
 # profile can filter them. Base turns both off; anything else means base lost.
