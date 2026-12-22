@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org/). Until 1.0 a minor
 bump can change the manifest contract; the notes say when it does and what an
 existing profile needs.
 
+## v0.10.3
+
+- The claude-mem fallback model is Claude Haiku 5.5 (`claude-haiku-5-5`), not
+  Haiku 4.5. Re-apply a profile to pick it up. `HARNESS_MEM_FALLBACK_MODEL`
+  still overrides it.
+
 ## v0.10.2
 
 - `verify-setup.sh` warns when an isolated config dir (`tack shell`, `tack tmux`)

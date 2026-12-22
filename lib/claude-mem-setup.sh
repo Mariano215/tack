@@ -15,7 +15,7 @@ set -uo pipefail
 CLAUDE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 MEM_DIR="${CLAUDE_MEM_DATA_DIR:-$HOME/.claude-mem}"
 MEM_SETTINGS="$MEM_DIR/settings.json"
-FALLBACK_MODEL="${HARNESS_MEM_FALLBACK_MODEL:-claude-haiku-4-5-20251001}"
+FALLBACK_MODEL="${HARNESS_MEM_FALLBACK_MODEL:-claude-haiku-5-5}"
 # A worker the npx calls below start does not see the base-settings env.
 export CLAUDE_MEM_TELEMETRY=false CLAUDE_MEM_TELEMETRY_ERRORS=false
 
