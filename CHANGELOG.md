@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org/). Until 1.0 a minor
 bump can change the manifest contract; the notes say when it does and what an
 existing profile needs.
 
+## v0.10.4
+
+- The session summary hook speaks only in repos with a `.agent/` directory. It
+  fires after a turn, not at the end of a session, so elsewhere it filled the
+  transcript.
+- The summary goes to `.agent/log.md` only. The hook now tells the model not to
+  repeat it in chat, where it showed up as a second report under the answer.
+  Re-apply a profile to pick it up.
+
 ## v0.10.3
 
 - The claude-mem fallback model is Claude Haiku 5.5 (`claude-haiku-5-5`), not
